@@ -39,7 +39,7 @@ pub struct DivisionResult {
     pub division: Division,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct Division {
     pub date: NaiveDate,
     #[serde(rename = "voteId")]
@@ -47,16 +47,26 @@ pub struct Division {
     pub outcome: String,
     pub subject: Subject,
     pub house: House,
+    pub debate: Option<DebateRef>,
     pub tallies: Tallies,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
+pub struct DebateRef {
+    #[serde(rename = "showAs")]
+    pub show_as: String,
+    #[serde(rename = "debateSection")]
+    pub debate_section: String,
+    pub uri: String,
+}
+
+#[derive(Deserialize, Debug, Clone)]
 pub struct Subject {
     #[serde(rename = "showAs")]
     pub show_as: String,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct House {
     #[serde(rename = "houseCode")]
     pub house_code: String,
@@ -66,7 +76,7 @@ pub struct House {
     pub show_as: String,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct Tallies {
     #[serde(rename = "taVotes")]
     pub ta_votes: Option<VoteTally>,
@@ -76,18 +86,18 @@ pub struct Tallies {
     pub staon_votes: Option<VoteTally>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct VoteTally {
     pub tally: u32,
     pub members: Vec<MemberVote>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct MemberVote {
     pub member: VoteMember,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct VoteMember {
     #[serde(rename = "showAs")]
     pub show_as: String,
@@ -177,6 +187,7 @@ pub async fn fetch_divisions(
     chamber: Option<&str>,
     date_start: Option<&str>,
     date_end: Option<&str>,
+    debate_section: Option<&str>,
 ) -> Result<Vec<Division>> {
     let mut all_divisions = Vec::new();
     let mut skip = 0u64;
@@ -206,7 +217,17 @@ pub async fn fetch_divisions(
             .results
             .into_iter()
             .map(|r| r.division)
-            .filter(|d| chamber.map(|c| d.house.house_code == c).unwrap_or(true));
+            .filter(|d| chamber.map(|c| d.house.house_code == c).unwrap_or(true))
+            .filter(|d| {
+                debate_section
+                    .map(|sec| {
+                        d.debate
+                            .as_ref()
+                            .map(|deb| deb.debate_section == sec)
+                            .unwrap_or(false)
+                    })
+                    .unwrap_or(true)
+            });
         all_divisions.extend(filtered);
 
         if count == 0 || all_divisions.len() as u64 >= total {

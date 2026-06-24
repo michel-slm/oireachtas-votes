@@ -18,6 +18,11 @@
 - Tests must not reach the external network — use `wiremock` for HTTP mocking so `cargo test` can pass in offline packaging sandboxes (Koji, Debian buildds). Gate any test that needs a live endpoint behind `#[ignore]`
 - Always write corresponding tests when adding or modifying features
 
+## Documentation
+
+- New user-facing features must be documented in `README.md` (usage examples, sample output)
+- Technical choices — API quirks, design decisions, data model notes — go in `DEVELOPMENT.md`
+
 ## License
 
 MPL-2.0. Every source file must carry the SPDX header above.

@@ -134,3 +134,51 @@ pub fn aggregate(divisions: &[Division], lookup: &MemberLookup) -> AggregateResu
         division_count: divisions.len(),
     }
 }
+
+/// A single debate section's identity, used for grouped output.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DebateKey {
+    pub section_id: String,
+    pub title: String,
+}
+
+/// Aggregate votes grouped by debate section, preserving section order.
+pub fn aggregate_by_debate(
+    divisions: &[Division],
+    lookup: &MemberLookup,
+) -> Vec<(DebateKey, AggregateResult)> {
+    use indexmap::IndexMap;
+
+    let mut groups: IndexMap<String, (DebateKey, Vec<&Division>)> = IndexMap::new();
+
+    for div in divisions {
+        let key = match &div.debate {
+            Some(d) => d.debate_section.clone(),
+            None => "(no debate)".to_string(),
+        };
+        let title = div
+            .debate
+            .as_ref()
+            .map(|d| d.show_as.clone())
+            .unwrap_or_default();
+        let entry = groups.entry(key.clone()).or_insert_with(|| {
+            (
+                DebateKey {
+                    section_id: key,
+                    title,
+                },
+                Vec::new(),
+            )
+        });
+        entry.1.push(div);
+    }
+
+    groups
+        .into_values()
+        .map(|(key, divs)| {
+            let owned: Vec<Division> = divs.into_iter().cloned().collect();
+            let result = aggregate(&owned, lookup);
+            (key, result)
+        })
+        .collect()
+}
