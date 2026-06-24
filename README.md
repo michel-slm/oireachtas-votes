@@ -9,7 +9,7 @@ Data is fetched from the public [Oireachtas API](https://api.oireachtas.ie/).
 ## Installation
 
 ```
-cargo install --path .
+cargo install oireachtas-votes
 ```
 
 ## Usage
